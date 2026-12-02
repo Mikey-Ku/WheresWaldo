@@ -45,12 +45,14 @@ def plant(scene, ref, spec, rng):
     sprite = ref.copy()
     mask = np.ones(sprite.shape[:2], dtype=bool)
 
+    # size: shrink or enlarge the copy
     lo, hi = spec.get("size", (1.0, 1.0))
     s = rng.uniform(lo, hi)
     if s != 1.0:
         sprite = cv2.resize(sprite, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
         mask = np.ones(sprite.shape[:2], dtype=bool)
 
+    # rotation: tilt the copy, keeping the whole thing inside its box
     if "angle" in spec:
         a = rng.uniform(*spec["angle"])
         h, w = sprite.shape[:2]
@@ -62,9 +64,11 @@ def plant(scene, ref, spec, rng):
         sprite = cv2.warpAffine(sprite, m, (nw, nh))
         mask = cv2.warpAffine(mask.astype(np.uint8), m, (nw, nh)).astype(bool)
 
+    # brightness: dim the copy
     if "gain" in spec:
         sprite = np.clip(sprite.astype(np.float32) * spec["gain"], 0, 255).astype(np.uint8)
 
+    # position: a random spot that keeps the copy fully on the page
     h, w = sprite.shape[:2]
     H, W = scene.shape[:2]
     x, y = rng.randint(0, W - w - 1), rng.randint(0, H - h - 1)
@@ -79,6 +83,7 @@ def plant(scene, ref, spec, rng):
 
     place(scene, sprite, x, y, mask)
 
+    # blur: soften the whole scene after planting, so the copy blurs with it
     if "blur" in spec:
         scene = cv2.GaussianBlur(scene, (0, 0), spec["blur"])
 

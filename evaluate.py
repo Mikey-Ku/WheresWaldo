@@ -20,6 +20,7 @@ def main():
     truth = json.load(open("data/truth.json"))
     results = {}
     print(f"{'variant':9s} {'hits':>7s} {'score':>6s} {'margin':>7s} {'sec':>5s}")
+    # Score every scene of every variant with the same scan.
     for variant, pages in truth.items():
         rows = []
         for page, box in pages.items():
@@ -29,12 +30,15 @@ def main():
             r["seconds"] = round(time.time() - t0, 2)
             r["page"] = page
             r["truth"] = box
+            # absent scenes are right when the scan says NOT FOUND; planted
+            # scenes are right when the box overlaps the truth by half or more
             if box is None:
                 r["correct"] = r["score"] < FOUND_SCORE
             else:
                 r["iou"] = round(iou(r["box"], box), 3)
                 r["correct"] = r["iou"] >= 0.5
             rows.append(r)
+        # One line per variant: hits, mean score, mean margin, mean time.
         n = len(rows)
         hits = sum(r["correct"] for r in rows)
         score = sum(r["score"] for r in rows) / n
