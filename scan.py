@@ -1,44 +1,58 @@
-"""The whole method: a brute-force scan.
+"""The whole method: scan the page with every Waldo cut-out we have.
 
-Slide the reference picture over the scene at every position and at every
-size in SIZES. Score each spot with normalized cross-correlation (how well
-the pattern of light and dark matches, ignoring overall brightness). The
-best-scoring spot wins. Confidence is that score, and the margin is how far
-it is ahead of the best spot anywhere else on the page.
+We have a collection of cut-outs of Waldo's head, one from each labeled
+page. Each cut-out is slid over the page at every position and at several
+sizes, and every spot gets a match score (normalized cross-correlation).
+That score is then turned into a z-score: how many standard deviations the
+spot is above a typical spot on this page for this cut-out and size. The
+spots with the highest z-scores, from any cut-out, are the answer.
 """
 import cv2
 import numpy as np
 
-SIZES = np.linspace(0.5, 1.5, 11)   # reference scaled from half size to 1.5x
+SIZES = np.linspace(0.6, 1.4, 9)   # each cut-out tried from 0.6x to 1.4x its size
+PEAKS_PER_MAP = 3                  # best spots kept from each cut-out at each size
 
 
-def scan(scene, reference, sizes=SIZES):
-    """Return {"box": (x, y, w, h), "score": float, "margin": float}."""
-    maps = []
-    for s in sizes:
-        ref = cv2.resize(reference, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-        h, w = ref.shape[:2]
-        if h >= scene.shape[0] or w >= scene.shape[1]:
-            continue
-        scores = cv2.matchTemplate(scene, ref, cv2.TM_CCOEFF_NORMED)
-        maps.append((scores, w, h))
+def scan(scene, templates, top_k=4, sizes=SIZES):
+    """Return the top_k best spots on the scene, best first.
 
-    # best spot over every position and size
-    best_score, best_box = -1.0, None
-    for scores, w, h in maps:
-        _, high, _, (x, y) = cv2.minMaxLoc(scores)
-        if high > best_score:
-            best_score, best_box = float(high), (x, y, w, h)
+    templates is a dict {name: image}. Each spot is
+    {"box": (x, y, w, h), "score": float, "template": name}, where score is
+    the z-score described at the top of this file.
+    """
+    # 1. Slide every cut-out over the page at every size and keep its best spots.
+    spots = []
+    for name, template in templates.items():
+        for s in sizes:
+            interp = cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC
+            t = cv2.resize(template, None, fx=s, fy=s, interpolation=interp)
+            h, w = t.shape[:2]
+            if h >= scene.shape[0] or w >= scene.shape[1]:
+                continue
+            scores = cv2.matchTemplate(scene, t, cv2.TM_CCOEFF_NORMED)
+            scores = np.nan_to_num(scores, nan=-1.0, posinf=-1.0, neginf=-1.0)
+            # z-score: compare each spot with the rest of this page, so a small
+            # cut-out that matches clutter everywhere does not win by default
+            scores = (scores - scores.mean()) / (scores.std() + 1e-9)
+            for _ in range(PEAKS_PER_MAP):
+                _, high, _, (x, y) = cv2.minMaxLoc(scores)
+                spots.append({"box": (x, y, w, h), "score": float(high), "template": name})
+                # blank this spot so the next pick is somewhere else
+                scores[max(0, y - h):y + h, max(0, x - w):x + w] = -np.inf
 
-    # runner-up: best score anywhere that does not overlap the winner
-    bx, by, bw, bh = best_box
-    runner_up = -1.0
-    for scores, w, h in maps:
-        s = scores.copy()
-        s[max(0, by - h):by + bh, max(0, bx - w):bx + bw] = -1.0
-        runner_up = max(runner_up, float(s.max()))
+    # 2. Sort every spot from every cut-out by score; the highest wins.
+    spots.sort(key=lambda spot: spot["score"], reverse=True)
 
-    return {"box": best_box, "score": best_score, "margin": best_score - runner_up}
+    # 3. Keep the top_k that do not overlap a better one (the same Waldo
+    #    found by several cut-outs should count once).
+    best = []
+    for spot in spots:
+        if all(iou(spot["box"], kept["box"]) <= 0.3 for kept in best):
+            best.append(spot)
+        if len(best) == top_k:
+            break
+    return best
 
 
 def iou(a, b):

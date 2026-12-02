@@ -1,84 +1,68 @@
 # WheresWaldo
 
-Given a picture of Waldo, find him in a crowded page by brute force:
-slide the picture over every position at every size, score each spot by
-how well the pattern matches, and take the best one. One method, one
-score, nothing stacked on top.
+Find Waldo on a crowded Where's Waldo page with plain image processing and
+no trained model. The program scans the page with a collection of cut-outs
+of Waldo's head taken from other pages, scores every spot for how well it
+matches, and marks the best few spots. If even the best spot is a weak
+match, it says NOT FOUND.
 
-![example](docs/example_plain_5.jpg)
+![example](docs/report_figures/result_hit.jpg)
 
 ## How it works
 
-`scan.py` is the whole method, about forty lines:
+`scan.py` is the whole method:
 
-1. Resize the reference picture to eleven sizes, from half size to one
-   and a half times.
-2. For each size, slide it across the scene one pixel at a time. At every
-   spot compute the normalized cross-correlation between the picture and
-   the patch of scene under it (OpenCV `matchTemplate`, `TM_CCOEFF_NORMED`).
-   This compares the *pattern* of light and dark, so overall brightness
-   does not matter; a perfect match scores 1.0, no relation scores 0.
-3. The best-scoring spot over all positions and sizes is the answer.
-4. **Confidence** is that score. The **margin** is how far it is ahead
-   of the best spot anywhere else on the page. A score under 0.70 is
-   reported as NOT FOUND.
+1. **The collection.** `data/labels.json` holds a box around Waldo's head
+   on each of 18 pages. Cutting those boxes out gives 18 small pictures of
+   Waldo, each drawn a little differently. When a page is searched, its own
+   cut-out is left out, so the program never searches a page with a copy of
+   the Waldo it is looking for.
+2. **Many sizes.** Waldo is not the same size on every page, so each
+   cut-out is tried at nine sizes, from 0.6 to 1.4 times its own size.
+3. **Slide and score.** Each cut-out, at each size, is slid across the page
+   one pixel at a time. Every spot gets a normalized cross-correlation score
+   (OpenCV `matchTemplate`, `TM_CCOEFF_NORMED`), which compares the pattern
+   of light and dark and ignores overall brightness.
+4. **Compare with the rest of the page.** Each score is turned into a
+   z-score: how many standard deviations the spot is above a typical spot on
+   this page. This keeps a small cut-out, which matches clutter everywhere,
+   from winning just by being small.
+5. **Highest score wins.** Every spot from every cut-out goes into one list,
+   sorted by z-score. Spots that overlap a better one are dropped, so the
+   same place found by several cut-outs counts once. The top four are kept.
+6. **Confidence.** The #1 spot's z-score is the confidence. At 6.5 or above
+   the program reports FOUND; below that it reports NOT FOUND and still
+   shows its four best guesses.
 
-`find.py` runs the scan on one scene and draws the result: a red box on
-the best spot, a zoomed inset of it, and the score and margin.
+`find.py` runs this on one page. It draws the four best spots, numbered,
+on the full page, and shows each one zoomed in beside it with its score.
+If the page is labeled, Waldo's true box is drawn in green.
 
 ```bash
-python find.py data/scenes/plain/5.jpg          # marks the spot, prints score and margin
-python find.py some_scene.jpg --reference data/reference/waldo.png --out result.png
+python find.py data/pages/9.jpg                      # opens a window
+python find.py data/pages/9.jpg --out result.jpg --no-show
 ```
 
-## The test set
-
-There is no public set of pages where Waldo is drawn the same way twice;
-in the books he is redrawn every page on purpose. So the test set is
-built: the reference picture (cut from page 1, `data/reference/waldo.png`,
-28 by 74 pixels) is planted into each of the other 18 book pages at a
-random spot. The pages keep their crowds, striped lookalikes and their own
-hand-drawn Waldo, so the planted one has to be picked out of real clutter.
-Page 1 is left out because the reference was cut from it.
-
-Each page is planted once per variant (`python make_dataset.py`, same
-scenes every run):
-
-| Variant  | What changes                                   |
-|----------|------------------------------------------------|
-| plain    | nothing                                        |
-| size     | random size between 0.6x and 1.4x              |
-| small    | half size                                      |
-| rotate   | tilted up to 15 degrees either way             |
-| blur     | whole scene blurred, sigma 1.5 px              |
-| dark     | planted copy at 70 percent brightness          |
-| occluded | lower third covered by a patch of the page     |
-| absent   | nothing planted; the right answer is NOT FOUND |
-
-`evaluate.py` runs the scan over every scene and prints hits, mean score
-and mean margin per variant. A hit means the best box overlaps the true
-box by IoU >= 0.5; for `absent`, correct means the best score came in
-under 0.70.
+`evaluate.py` runs every page the same way and prints, for each one, the
+#1 score and where the real Waldo ended up in the ranked list.
 
 ## Layout
 
 ```
-scan.py                 the method: brute-force scan, score, margin
-find.py                 run it on one scene, draw the result
-make_dataset.py         plant the reference into the pages, one scene per variant
-evaluate.py             hit rate and confidence per variant
-data/reference/waldo.png  the picture we look for
+scan.py                 the method: scan with every cut-out, z-score, top spots
+find.py                 run it on one page and draw the result
+evaluate.py             run every page, leave-one-out
 data/pages/             the 19 book pages (Hey-Waldo dataset, see data/pages/SOURCE.md)
-data/scenes/            generated test scenes (not committed; rebuild with make_dataset.py)
-data/truth.json         where each planted Waldo is
-docs/                   example output and the figures used in the report
+data/labels.json        Waldo's box on each page (page 16 has no Waldo)
+docs/make_figures.py    the figures used in the report
+docs/report_figures/    those figures
 ```
 
 ## Setup
 
 ```bash
 uv venv .venv && uv pip install -r requirements.txt --python .venv/bin/python
-.venv/bin/python make_dataset.py
+.venv/bin/python find.py data/pages/9.jpg
 .venv/bin/python evaluate.py
 ```
 

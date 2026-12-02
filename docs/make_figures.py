@@ -1,55 +1,87 @@
-"""Figures for the report: the planted variants, and score against tilt."""
+"""Figures for the report, made from the real program output.
+
+    python docs/make_figures.py     # run evaluate.py first; reads docs/results.json
+
+Writes docs/report_figures/:
+    collection.png      every Waldo cut-out in the collection, enlarged
+    result_hit.jpg      a page where #1 is Waldo
+    result_ranked.jpg   a page where Waldo is in the top 4 but not #1
+    result_absent.jpg   page 16, which has no Waldo
+    confidence.png      the #1 score on every page, against the FOUND line
+"""
 import json
-import random
+import sys
+from pathlib import Path
 
 import cv2
 import matplotlib
+import numpy as np
+
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt  # noqa: E402
 
-truth = json.load(open("data/truth.json"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # so find.py imports from docs/
+from find import FOUND_SCORE, PAGES, draw, load_labels, load_templates  # noqa: E402
+
+OUT = Path("docs/report_figures")
+OUT.mkdir(parents=True, exist_ok=True)
+for old in OUT.iterdir():               # figures from the earlier pasted-copy test
+    old.unlink()
+
+labels = load_labels()
 results = json.load(open("docs/results.json"))
+rows = {r["page"]: r for r in results["rows"]}
 
-# 1. the same planted Waldo on page 5 across the variants
-strips = []
-for v in ["plain", "small", "rotate", "blur", "dark", "occluded"]:
-    x, y, w, h = truth[v]["5.jpg"]
-    im = cv2.imread(f"data/scenes/{v}/5.jpg")
-    c = im[max(0, y - 20):y + h + 20, max(0, x - 20):x + w + 20].copy()
-    c = cv2.resize(c, None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST)
-    cv2.rectangle(c, (0, 0), (c.shape[1] - 1, 36), (255, 255, 255), -1)
-    cv2.putText(c, v, (6, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 0), 2)
-    strips.append(c)
-H = max(s.shape[0] for s in strips)
-strips = [cv2.copyMakeBorder(s, 0, H - s.shape[0], 0, 12, cv2.BORDER_CONSTANT, value=(255, 255, 255)) for s in strips]
-cv2.imwrite("docs/report_figures/variants_page5.jpg", cv2.hconcat(strips), [cv2.IMWRITE_JPEG_QUALITY, 92])
+# 1. The collection: every cut-out at the same height, with its page number.
+tiles = []
+for page, image in load_templates(labels).items():
+    big = cv2.resize(image, (int(160 * image.shape[1] / image.shape[0]), 160), interpolation=cv2.INTER_NEAREST)
+    label = np.full((36, big.shape[1], 3), 255, np.uint8)
+    cv2.putText(label, f"page {Path(page).stem}", (4, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 2)
+    tiles.append(cv2.copyMakeBorder(np.vstack([big, label]), 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=(255, 255, 255)))
+row1, row2 = tiles[:9], tiles[9:]
+width = lambda r: sum(t.shape[1] for t in r)
+W = max(width(row1), width(row2))
+pad = lambda r: cv2.copyMakeBorder(np.hstack(r), 0, 0, 0, W - width(r), cv2.BORDER_CONSTANT, value=(255, 255, 255))
+cv2.imwrite(str(OUT / "collection.png"), np.vstack([pad(row1), pad(row2)]))
 
-# 2. score against tilt for the rotate variant
-pts = []
-for r in results["rotate"]["rows"]:
-    rng = random.Random(f"rotate/{r['page']}")
-    rng.uniform(1.0, 1.0)                      # the size draw comes first in make_dataset
-    angle = abs(rng.uniform(-15, 15))
-    pts.append((angle, r["score"], r["correct"]))
-fig, ax = plt.subplots(figsize=(6, 3.6), dpi=150)
-for a, s, ok in pts:
-    ax.plot(a, s, "o", color="tab:green" if ok else "tab:red", ms=7)
-ax.axhline(0.70, ls="--", color="gray", lw=1)
-ax.text(14.9, 0.715, "NOT FOUND line (0.70)", ha="right", va="bottom", fontsize=8, color="gray")
-ax.set_xlabel("tilt of the planted Waldo (degrees)")
-ax.set_ylabel("best score on the page")
-ax.set_ylim(0.3, 1.02)
-ax.set_xlim(-0.5, 15.5)
-ax.plot([], [], "o", color="tab:green", label="box on Waldo")
-ax.plot([], [], "o", color="tab:red", label="box on a lookalike")
-ax.legend(loc="upper right", fontsize=8)
-ax.set_title("A tilted pattern is a different pattern", fontsize=10)
+
+# 2-4. Program output on three pages, redrawn from the saved results.
+def save(page, name):
+    scene = cv2.imread(str(PAGES / page))
+    spots = [{**s, "box": tuple(s["box"])} for s in rows[page]["top"]]
+    img = draw(scene, spots, labels.get(page))
+    img = cv2.resize(img, None, fx=1800 / img.shape[1], fy=1800 / img.shape[1], interpolation=cv2.INTER_AREA)
+    cv2.imwrite(str(OUT / name), img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    print(f"{name}: page {page}, {rows[page]['result']}, Waldo ranked {rows[page]['rank']}")
+
+
+hit = next(r["page"] for r in results["rows"] if r["result"] == "hit")
+ranked = next((r["page"] for r in results["rows"] if r["rank"] and 1 < r["rank"] <= 4), None)
+save(hit, "result_hit.jpg")
+if ranked:
+    save(ranked, "result_ranked.jpg")
+save("16.jpg", "result_absent.jpg")
+
+# 5. Confidence: the #1 score on every page, green when #1 is Waldo, red when it is not.
+fig, ax = plt.subplots(figsize=(7, 3.4), dpi=150)
+for r in results["rows"]:
+    page = int(Path(r["page"]).stem)
+    if r["truth"] is None:
+        color, marker = "gray", "s"          # page 16: no Waldo on the page
+    else:
+        color, marker = ("tab:green", "o") if r["result"] == "hit" else ("tab:red", "o")
+    ax.plot(page, r["score"], marker, color=color, ms=8)
+ax.axhline(FOUND_SCORE, ls="--", color="black", lw=1)
+ax.text(19.4, FOUND_SCORE + 0.08, f"FOUND line ({FOUND_SCORE})", ha="right", fontsize=8)
+ax.set_xticks(range(1, 20))
+ax.set_xlabel("page")
+ax.set_ylabel("#1 score (z-score)")
+ax.plot([], [], "o", color="tab:green", label="#1 is Waldo")
+ax.plot([], [], "o", color="tab:red", label="#1 is a lookalike")
+ax.plot([], [], "s", color="gray", label="page with no Waldo")
+ax.set_ylim(4.5, 8.9)
+ax.legend(loc="upper center", ncol=3, fontsize=8, frameon=False)
 fig.tight_layout()
-fig.savefig("docs/report_figures/rotation_curve.png")
-
-# 3. the example outputs, already made by find.py
-import shutil
-shutil.copy("docs/example_plain_5.jpg", "docs/report_figures/output_plain_5.jpg")
-shutil.copy("docs/example_absent_5.jpg", "docs/report_figures/output_absent_5.jpg")
-shutil.copy("docs/reference_8x.png", "docs/report_figures/reference_8x.png")
-print("figures written")
+fig.savefig(OUT / "confidence.png")
+print("figures written to", OUT)

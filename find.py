@@ -1,68 +1,106 @@
-"""Find the reference picture in a scene.
+"""Find Waldo on one page and show the result.
 
-    python find.py data/scenes/plain/5.jpg            # uses data/reference/waldo.png
-    python find.py scene.jpg --reference other.png --out result.png --no-show
+    python find.py data/pages/5.jpg              # opens a window
+    python find.py data/pages/5.jpg --out r.jpg --no-show
+
+The cut-out collection is Waldo's head from every labeled page in
+data/labels.json, except the page being searched (searching a page with its
+own cut-out would be a lookup, not a search).
 """
 import argparse
+import json
 import time
+from pathlib import Path
 
 import cv2
+import numpy as np
 
 from scan import scan
 
-FOUND_SCORE = 0.70   # below this the best spot is probably not him (see README)
+LABELS = Path("data/labels.json")
+PAGES = Path("data/pages")
+FOUND_SCORE = 6.5    # best z-score below this is reported as NOT FOUND (see README)
+COLORS = [(0, 0, 255), (0, 140, 255), (0, 200, 255), (200, 120, 0)]   # BGR: #1 red, then orange, yellow, blue
 
 
-def draw(scene, result):
-    """Red box on the best spot, a zoomed inset of it, and the score as a label."""
-    x, y, w, h = result["box"]
-    out = scene.copy()
-    cv2.rectangle(out, (x, y), (x + w, y + h), (0, 0, 255), 3)
-    # zoomed inset in the top-left corner
-    pad = 20
-    crop = scene[max(0, y - pad):y + h + pad, max(0, x - pad):x + w + pad]
-    inset = cv2.resize(crop, None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST)
-    ih, iw = inset.shape[:2]
-    out[10:10 + ih, 10:10 + iw] = inset
-    cv2.rectangle(out, (10, 10), (10 + iw, 10 + ih), (0, 0, 255), 2)
-    # score and margin written under the inset
-    label = f"score {result['score']:.2f}  margin {result['margin']:.2f}"
-    cv2.rectangle(out, (10, 10 + ih), (10 + max(iw, 330), 10 + ih + 40), (255, 255, 255), -1)
-    cv2.putText(out, label, (14, 10 + ih + 30), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 0, 255), 2)
-    return out
+def load_labels():
+    return {k: v for k, v in json.loads(LABELS.read_text()).items() if not k.startswith("_")}
+
+
+def load_templates(labels, leave_out=None):
+    """Cut Waldo's head out of every labeled page except leave_out."""
+    templates = {}
+    for page, (x, y, w, h) in labels.items():
+        if page == leave_out:
+            continue
+        image = cv2.imread(str(PAGES / page))
+        templates[page] = image[y:y + h, x:x + w].copy()
+    return templates
+
+
+def draw(scene, spots, truth=None):
+    """Full page with the candidates numbered on it, and their zoomed views on the right."""
+    # 1. The full page: numbered boxes (#1 thickest), and the true box in green if known.
+    page = scene.copy()
+    if truth is not None:
+        x, y, w, h = truth
+        cv2.rectangle(page, (x - 4, y - 4), (x + w + 4, y + h + 4), (0, 180, 0), 4)
+    for i, spot in reversed(list(enumerate(spots))):
+        x, y, w, h = spot["box"]
+        cv2.rectangle(page, (x, y), (x + w, y + h), COLORS[i], 6 if i == 0 else 3)
+        cv2.putText(page, str(i + 1), (x, max(30, y - 10)), cv2.FONT_HERSHEY_SIMPLEX, 1.4, COLORS[i], 4)
+
+    # 2. The side panel: each candidate zoomed in, with its number and score.
+    tiles = []
+    for i, spot in enumerate(spots):
+        x, y, w, h = spot["box"]
+        pad = max(w, h) // 2
+        crop = scene[max(0, y - pad):y + h + pad, max(0, x - pad):x + w + pad]
+        crop = cv2.resize(crop, (260, int(260 * crop.shape[0] / crop.shape[1])), interpolation=cv2.INTER_CUBIC)
+        label = np.full((50, 260, 3), 255, np.uint8)
+        cv2.putText(label, f"#{i + 1}  score {spot['score']:.2f}", (8, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.9, COLORS[i], 2)
+        tiles.append(cv2.copyMakeBorder(np.vstack([label, crop]), 0, 12, 0, 0, cv2.BORDER_CONSTANT, value=(255, 255, 255)))
+    panel = np.vstack(tiles)
+
+    # 3. Put them side by side at the same height.
+    scale = panel.shape[0] / page.shape[0] if panel.shape[0] > page.shape[0] else 1.0
+    page = cv2.resize(page, None, fx=scale, fy=scale)
+    panel = cv2.copyMakeBorder(panel, 0, max(0, page.shape[0] - panel.shape[0]), 0, 0,
+                               cv2.BORDER_CONSTANT, value=(255, 255, 255))
+    return np.hstack([page, np.full((page.shape[0], 16, 3), 255, np.uint8), panel])
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("scene")
-    ap.add_argument("--reference", default="data/reference/waldo.png")
-    ap.add_argument("--out", help="write the marked-up scene here")
+    ap.add_argument("page")
+    ap.add_argument("--out", help="write the marked-up page here")
     ap.add_argument("--no-show", action="store_true")
     args = ap.parse_args()
 
-    # 1. Load the scene and the picture we are looking for.
-    scene = cv2.imread(args.scene)
-    reference = cv2.imread(args.reference)
+    # 1. Load the page and the cut-out collection (minus this page's own cut-out).
+    scene = cv2.imread(args.page)
+    labels = load_labels()
+    name = Path(args.page).name
+    templates = load_templates(labels, leave_out=name)
 
-    # 2. Run the scan and time it.
+    # 2. Scan the page with every cut-out and time it.
     t0 = time.time()
-    result = scan(scene, reference)
+    spots = scan(scene, templates)
     seconds = time.time() - t0
 
-    # 3. Report the best spot, its score, and the verdict.
-    x, y, w, h = result["box"]
-    verdict = "FOUND" if result["score"] >= FOUND_SCORE else "NOT FOUND (best spot is weak)"
-    print(f"scene {args.scene}  ({scene.shape[1]}x{scene.shape[0]}, {seconds:.1f} s)")
-    print(f"best spot: x={x} y={y} w={w} h={h}")
-    print(f"score {result['score']:.3f}   margin over runner-up {result['margin']:.3f}")
-    print(verdict)
+    # 3. Report the best spots and the verdict.
+    print(f"page {args.page}  ({scene.shape[1]}x{scene.shape[0]}, {len(templates)} cut-outs, {seconds:.1f} s)")
+    for i, spot in enumerate(spots):
+        print(f"  #{i + 1}  box {spot['box']}  score {spot['score']:.3f}  (cut-out from page {spot['template']})")
+    best = spots[0]["score"]
+    print("FOUND (#1 is the answer)" if best >= FOUND_SCORE else f"NOT FOUND (best score {best:.2f} is under {FOUND_SCORE})")
 
     # 4. Draw the result; save it and/or show it in a window.
-    out = draw(scene, result)
+    out = draw(scene, spots, labels.get(name))
     if args.out:
-        cv2.imwrite(args.out, out)
+        cv2.imwrite(args.out, out, [cv2.IMWRITE_JPEG_QUALITY, 88])
     if not args.no_show:
-        view = cv2.resize(out, None, fx=min(1.0, 1400 / out.shape[1]), fy=min(1.0, 1400 / out.shape[1]))
+        view = cv2.resize(out, None, fx=min(1.0, 1600 / out.shape[1]), fy=min(1.0, 1600 / out.shape[1]))
         cv2.imshow("find", view)
         cv2.waitKey(0)
 
