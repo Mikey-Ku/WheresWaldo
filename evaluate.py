@@ -21,7 +21,7 @@ def main():
     labels = load_labels()
     pages = sorted((p.name for p in PAGES.glob("*.jpg")), key=lambda n: int(Path(n).stem))
     rows = []
-    print(f"{'page':>5} {'result':>10} {'score':>6} {'2nd':>6} {'Waldo ranked':>13} {'sec':>5}")
+    print(f"{'page':>5} {'result':>12} {'score':>6} {'Waldo ranked':>13} {'sec':>5}")
 
     # Search every page with every other page's cut-out.
     for page in pages:
@@ -43,11 +43,9 @@ def main():
             result = "hit" if rank == 1 else "miss"
 
         rows.append({"page": page, "result": result, "found": found, "rank": rank,
-                     "score": round(spots[0]["score"], 3), "second": round(spots[1]["score"], 3),
-                     "seconds": round(seconds, 1), "truth": truth,
+                     "score": round(spots[0]["score"], 3), "seconds": round(seconds, 1), "truth": truth,
                      "top": [{**s, "box": list(s["box"])} for s in spots[:4]]})
-        r = rows[-1]
-        print(f"{Path(page).stem:>5} {result:>10} {r['score']:6.3f} {r['second']:6.3f} "
+        print(f"{Path(page).stem:>5} {result:>12} {rows[-1]['score']:6.3f} "
               f"{str(rank) if rank else '-':>13} {seconds:5.1f}", flush=True)
 
     # Summary: hits on the pages that have Waldo, and how often he is in the top 4.

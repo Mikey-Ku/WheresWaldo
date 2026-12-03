@@ -25,7 +25,7 @@ from find import FOUND_SCORE, PAGES, draw, load_labels, load_templates  # noqa: 
 
 OUT = Path("docs/report_figures")
 OUT.mkdir(parents=True, exist_ok=True)
-for old in OUT.iterdir():               # figures from the earlier pasted-copy test
+for old in OUT.iterdir():               # start from an empty folder
     old.unlink()
 
 labels = load_labels()
@@ -39,7 +39,8 @@ for page, image in load_templates(labels).items():
     label = np.full((36, big.shape[1], 3), 255, np.uint8)
     cv2.putText(label, f"page {Path(page).stem}", (4, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 2)
     tiles.append(cv2.copyMakeBorder(np.vstack([big, label]), 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=(255, 255, 255)))
-row1, row2 = tiles[:9], tiles[9:]
+half = (len(tiles) + 1) // 2
+row1, row2 = tiles[:half], tiles[half:]
 width = lambda r: sum(t.shape[1] for t in r)
 W = max(width(row1), width(row2))
 pad = lambda r: cv2.copyMakeBorder(np.hstack(r), 0, 0, 0, W - width(r), cv2.BORDER_CONSTANT, value=(255, 255, 255))
@@ -65,16 +66,15 @@ save("16.jpg", "result_absent.jpg")
 
 # 5. Confidence: the #1 score on every page, green when #1 is Waldo, red when it is not.
 fig, ax = plt.subplots(figsize=(7, 3.4), dpi=150)
-for r in results["rows"]:
-    page = int(Path(r["page"]).stem)
+for i, r in enumerate(results["rows"]):
     if r["truth"] is None:
         color, marker = "gray", "s"          # page 16: no Waldo on the page
     else:
         color, marker = ("tab:green", "o") if r["result"] == "hit" else ("tab:red", "o")
-    ax.plot(page, r["score"], marker, color=color, ms=8)
+    ax.plot(i, r["score"], marker, color=color, ms=8)
 ax.axhline(FOUND_SCORE, ls="--", color="black", lw=1)
-ax.text(19.4, FOUND_SCORE + 0.08, f"FOUND line ({FOUND_SCORE})", ha="right", fontsize=8)
-ax.set_xticks(range(1, 20))
+ax.text(len(rows) - 0.6, FOUND_SCORE + 0.08, f"FOUND line ({FOUND_SCORE})", ha="right", fontsize=8)
+ax.set_xticks(range(len(rows)), [Path(r["page"]).stem for r in results["rows"]], fontsize=8)
 ax.set_xlabel("page")
 ax.set_ylabel("#1 score (z-score)")
 ax.plot([], [], "o", color="tab:green", label="#1 is Waldo")

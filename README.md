@@ -13,7 +13,7 @@ match, it says NOT FOUND.
 `scan.py` is the whole method:
 
 1. **The collection.** `data/labels.json` holds a box around Waldo's head
-   on each of 18 pages. Cutting those boxes out gives 18 small pictures of
+   on each of 19 pages. Cutting those boxes out gives 19 small pictures of
    Waldo, each drawn a little differently. When a page is searched, its own
    cut-out is left out, so the program never searches a page with a copy of
    the Waldo it is looking for.
@@ -52,7 +52,7 @@ python find.py data/pages/9.jpg --out result.jpg --no-show
 scan.py                 the method: scan with every cut-out, z-score, top spots
 find.py                 run it on one page and draw the result
 evaluate.py             run every page, leave-one-out
-data/pages/             the 19 book pages (Hey-Waldo dataset, see data/pages/SOURCE.md)
+data/pages/             the 20 book pages (where each came from: data/pages/SOURCE.md)
 data/labels.json        Waldo's box on each page (page 16 has no Waldo)
 docs/make_figures.py    the figures used in the report
 docs/report_figures/    those figures
@@ -66,5 +66,5 @@ uv venv .venv && uv pip install -r requirements.txt --python .venv/bin/python
 .venv/bin/python evaluate.py
 ```
 
-Pages come from the Hey-Waldo dataset (ODbL); the artwork belongs to its
-copyright holders.
+The Where's Waldo artwork belongs to its copyright holders; see
+`data/pages/SOURCE.md` for where each page came from.
