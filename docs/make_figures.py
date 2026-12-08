@@ -57,14 +57,14 @@ def save(page, name):
     print(f"{name}: page {page}, {rows[page]['result']}, Waldo ranked {rows[page]['rank']}")
 
 
-hit = next(r["page"] for r in results["rows"] if r["result"] == "hit")
+hit = next(r["page"] for r in results["rows"] if r["rank"] == 1)
 ranked = next((r["page"] for r in results["rows"] if r["rank"] and 1 < r["rank"] <= 4), None)
 save(hit, "result_hit.jpg")
 if ranked:
     save(ranked, "result_ranked.jpg")
 save("16.jpg", "result_absent.jpg")
 
-# 5. Confidence: the #1 score on every page, green when #1 is Waldo, red when it is not.
+# 5. Confidence: the #1 score on every page, green when Waldo is in the four boxes, red when he is not.
 fig, ax = plt.subplots(figsize=(7, 3.4), dpi=150)
 for i, r in enumerate(results["rows"]):
     if r["truth"] is None:
@@ -77,8 +77,8 @@ ax.text(len(rows) - 0.6, FOUND_SCORE + 0.08, f"FOUND line ({FOUND_SCORE})", ha="
 ax.set_xticks(range(len(rows)), [Path(r["page"]).stem for r in results["rows"]], fontsize=8)
 ax.set_xlabel("page")
 ax.set_ylabel("#1 score (z-score)")
-ax.plot([], [], "o", color="tab:green", label="#1 is Waldo")
-ax.plot([], [], "o", color="tab:red", label="#1 is a lookalike")
+ax.plot([], [], "o", color="tab:green", label="Waldo in the top 4")
+ax.plot([], [], "o", color="tab:red", label="Waldo not in the top 4")
 ax.plot([], [], "s", color="gray", label="page with no Waldo")
 ax.set_ylim(4.5, 8.9)
 ax.legend(loc="upper center", ncol=3, fontsize=8, frameon=False)

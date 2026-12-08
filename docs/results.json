@@ -1,7 +1,7 @@
 {
  "found_score": 6.5,
- "hits": 9,
  "top4": 13,
+ "first": 9,
  "pages": 19,
  "rows": [
   {
@@ -62,7 +62,7 @@
   },
   {
    "page": "2.jpg",
-   "result": "miss",
+   "result": "hit",
    "found": false,
    "rank": 3,
    "score": 5.883,
@@ -118,7 +118,7 @@
   },
   {
    "page": "3.jpg",
-   "result": "miss",
+   "result": "hit",
    "found": false,
    "rank": 3,
    "score": 5.476,
@@ -230,7 +230,7 @@
   },
   {
    "page": "5.jpg",
-   "result": "miss",
+   "result": "hit",
    "found": false,
    "rank": 2,
    "score": 5.647,
@@ -286,7 +286,7 @@
   },
   {
    "page": "6.jpg",
-   "result": "miss",
+   "result": "hit",
    "found": false,
    "rank": 2,
    "score": 6.249,

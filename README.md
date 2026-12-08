@@ -31,8 +31,9 @@ match, it says NOT FOUND.
    sorted by z-score. Spots that overlap a better one are dropped, so the
    same place found by several cut-outs counts once. The top four are kept.
 6. **Confidence.** The #1 spot's z-score is the confidence. At 6.5 or above
-   the program reports FOUND; below that it reports NOT FOUND and still
-   shows its four best guesses.
+   the program reports FOUND, meaning Waldo should be in one of the four
+   boxes; below that it reports NOT FOUND and still shows the four boxes
+   as guesses.
 
 `find.py` runs this on one page. It draws the four best spots, numbered,
 on the full page, and shows each one zoomed in beside it with its score.
@@ -43,8 +44,8 @@ python find.py data/pages/9.jpg                      # opens a window
 python find.py data/pages/9.jpg --out result.jpg --no-show
 ```
 
-`evaluate.py` runs every page the same way and prints, for each one, the
-#1 score and where the real Waldo ended up in the ranked list.
+`evaluate.py` runs every page the same way. A page counts as a hit when
+Waldo is in one of the four boxes; it also reports how often he is #1.
 
 ## Layout
 

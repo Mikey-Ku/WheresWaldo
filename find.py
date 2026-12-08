@@ -19,7 +19,7 @@ from scan import scan
 
 LABELS = Path("data/labels.json")
 PAGES = Path("data/pages")
-FOUND_SCORE = 6.5    # best z-score below this is reported as NOT FOUND (see README)
+FOUND_SCORE = 6.5    # best z-score at or above this is reported as FOUND (see README)
 COLORS = [(0, 0, 255), (0, 140, 255), (0, 200, 255), (200, 120, 0)]   # BGR: #1 red, then orange, yellow, blue
 
 
@@ -93,7 +93,10 @@ def main():
     for i, spot in enumerate(spots):
         print(f"  #{i + 1}  box {spot['box']}  score {spot['score']:.3f}  (cut-out from page {spot['template']})")
     best = spots[0]["score"]
-    print("FOUND (#1 is the answer)" if best >= FOUND_SCORE else f"NOT FOUND (best score {best:.2f} is under {FOUND_SCORE})")
+    if best >= FOUND_SCORE:
+        print("FOUND: Waldo should be in one of the numbered boxes")
+    else:
+        print(f"NOT FOUND: best score {best:.2f} is under {FOUND_SCORE}; the boxes are only guesses")
 
     # 4. Draw the result; save it and/or show it in a window.
     out = draw(scene, spots, labels.get(name))

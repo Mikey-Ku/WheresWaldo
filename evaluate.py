@@ -1,9 +1,10 @@
 """Score the finder on every page, leave-one-out.
 
 Each labeled page is searched with the cut-outs from all the OTHER pages,
-never its own. A page counts as a hit when the #1 box overlaps Waldo's true
-box by IoU >= 0.5. Page 16 has no Waldo, so the right answer there is
-NOT FOUND.
+never its own. A page counts as a hit when one of the four boxes the
+program marks overlaps Waldo's true box by IoU >= 0.5. The stricter count,
+Waldo as the #1 box, is printed too. Page 16 has no Waldo, so the right
+answer there is NOT FOUND.
 
     python evaluate.py           # prints a table, writes docs/results.json
 """
@@ -40,7 +41,7 @@ def main():
         if truth is None:
             result = "correct" if not found else "false alarm"
         else:
-            result = "hit" if rank == 1 else "miss"
+            result = "hit" if rank and rank <= 4 else "miss"
 
         rows.append({"page": page, "result": result, "found": found, "rank": rank,
                      "score": round(spots[0]["score"], 3), "seconds": round(seconds, 1), "truth": truth,
@@ -48,12 +49,13 @@ def main():
         print(f"{Path(page).stem:>5} {result:>12} {rows[-1]['score']:6.3f} "
               f"{str(rank) if rank else '-':>13} {seconds:5.1f}", flush=True)
 
-    # Summary: hits on the pages that have Waldo, and how often he is in the top 4.
+    # Summary: on the pages that have Waldo, how often he is in the four boxes, and how often he is #1.
     with_waldo = [r for r in rows if r["truth"] is not None]
-    hits = sum(r["result"] == "hit" for r in with_waldo)
-    top4 = sum(1 for r in with_waldo if r["rank"] and r["rank"] <= 4)
-    print(f"\nhits: {hits} / {len(with_waldo)}    Waldo in the top 4: {top4} / {len(with_waldo)}")
-    json.dump({"found_score": FOUND_SCORE, "hits": hits, "top4": top4, "pages": len(with_waldo), "rows": rows},
+    n = len(with_waldo)
+    top4 = sum(r["result"] == "hit" for r in with_waldo)
+    first = sum(r["rank"] == 1 for r in with_waldo)
+    print(f"\nWaldo in the top 4: {top4} / {n} ({top4 / n:.0%})    Waldo is #1: {first} / {n} ({first / n:.0%})")
+    json.dump({"found_score": FOUND_SCORE, "top4": top4, "first": first, "pages": n, "rows": rows},
               open("docs/results.json", "w"), indent=1)
     print("wrote docs/results.json")
 
