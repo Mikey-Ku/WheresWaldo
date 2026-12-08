@@ -7,7 +7,7 @@ Writes docs/report_figures/:
     result_hit.jpg      a page where #1 is Waldo
     result_ranked.jpg   a page where Waldo is in the top 4 but not #1
     result_absent.jpg   page 16, which has no Waldo
-    confidence.png      the #1 score on every page, against the FOUND line
+    confidence.png      the #1 score on every page, against the confidence line
 """
 import json
 import sys
@@ -21,7 +21,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # so find.py imports from docs/
-from find import FOUND_SCORE, PAGES, draw, load_labels, load_templates  # noqa: E402
+from find import CONFIDENT_SCORE, PAGES, draw, load_labels, load_templates  # noqa: E402
 
 OUT = Path("docs/report_figures")
 OUT.mkdir(parents=True, exist_ok=True)
@@ -70,15 +70,15 @@ for i, r in enumerate(results["rows"]):
     if r["truth"] is None:
         color, marker = "gray", "s"          # page 16: no Waldo on the page
     else:
-        color, marker = ("tab:green", "o") if r["result"] == "hit" else ("tab:red", "o")
+        color, marker = ("tab:green", "o") if r["result"] == "FOUND" else ("tab:red", "o")
     ax.plot(i, r["score"], marker, color=color, ms=8)
-ax.axhline(FOUND_SCORE, ls="--", color="black", lw=1)
-ax.text(len(rows) - 0.6, FOUND_SCORE + 0.08, f"FOUND line ({FOUND_SCORE})", ha="right", fontsize=8)
+ax.axhline(CONFIDENT_SCORE, ls="--", color="black", lw=1)
+ax.text(-0.4, CONFIDENT_SCORE + 0.08, f"high confidence line ({CONFIDENT_SCORE})", ha="left", fontsize=8)
 ax.set_xticks(range(len(rows)), [Path(r["page"]).stem for r in results["rows"]], fontsize=8)
 ax.set_xlabel("page")
 ax.set_ylabel("#1 score (z-score)")
-ax.plot([], [], "o", color="tab:green", label="Waldo in the top 4")
-ax.plot([], [], "o", color="tab:red", label="Waldo not in the top 4")
+ax.plot([], [], "o", color="tab:green", label="FOUND (Waldo in the top 4)")
+ax.plot([], [], "o", color="tab:red", label="MISSED")
 ax.plot([], [], "s", color="gray", label="page with no Waldo")
 ax.set_ylim(4.5, 8.9)
 ax.legend(loc="upper center", ncol=3, fontsize=8, frameon=False)

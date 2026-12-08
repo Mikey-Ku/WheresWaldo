@@ -19,7 +19,7 @@ from scan import scan
 
 LABELS = Path("data/labels.json")
 PAGES = Path("data/pages")
-FOUND_SCORE = 6.5    # best z-score at or above this is reported as FOUND (see README)
+CONFIDENT_SCORE = 6.5    # best z-score at or above this is reported as high confidence (see README)
 COLORS = [(0, 0, 255), (0, 140, 255), (0, 200, 255), (200, 120, 0)]   # BGR: #1 red, then orange, yellow, blue
 
 
@@ -88,15 +88,16 @@ def main():
     spots = scan(scene, templates)
     seconds = time.time() - t0
 
-    # 3. Report the best spots and the verdict.
+    # 3. Report the best spots and how confident the program is.
     print(f"page {args.page}  ({scene.shape[1]}x{scene.shape[0]}, {len(templates)} cut-outs, {seconds:.1f} s)")
     for i, spot in enumerate(spots):
         print(f"  #{i + 1}  box {spot['box']}  score {spot['score']:.3f}  (cut-out from page {spot['template']})")
     best = spots[0]["score"]
-    if best >= FOUND_SCORE:
-        print("FOUND: Waldo should be in one of the numbered boxes")
+    if best >= CONFIDENT_SCORE:
+        print(f"HIGH CONFIDENCE: best score {best:.2f}; Waldo should be in one of the numbered boxes, most likely #1")
     else:
-        print(f"NOT FOUND: best score {best:.2f} is under {FOUND_SCORE}; the boxes are only guesses")
+        print(f"LOW CONFIDENCE: best score {best:.2f} is under {CONFIDENT_SCORE}; check all four boxes, "
+              "and Waldo may not be on this page")
 
     # 4. Draw the result; save it and/or show it in a window.
     out = draw(scene, spots, labels.get(name))

@@ -1,13 +1,11 @@
 {
- "found_score": 6.5,
  "top4": 13,
  "first": 9,
  "pages": 19,
  "rows": [
   {
    "page": "1.jpg",
-   "result": "hit",
-   "found": true,
+   "result": "FOUND",
    "rank": 1,
    "score": 7.505,
    "seconds": 4.5,
@@ -58,12 +56,12 @@
      "score": 5.695126533508301,
      "template": "9.jpg"
     }
-   ]
+   ],
+   "confident": true
   },
   {
    "page": "2.jpg",
-   "result": "hit",
-   "found": false,
+   "result": "FOUND",
    "rank": 3,
    "score": 5.883,
    "seconds": 2.2,
@@ -114,12 +112,12 @@
      "score": 5.63598108291626,
      "template": "4.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "3.jpg",
-   "result": "hit",
-   "found": false,
+   "result": "FOUND",
    "rank": 3,
    "score": 5.476,
    "seconds": 5.0,
@@ -170,12 +168,12 @@
      "score": 5.325355052947998,
      "template": "6.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "4.jpg",
-   "result": "miss",
-   "found": false,
+   "result": "MISSED",
    "rank": 9,
    "score": 6.332,
    "seconds": 4.6,
@@ -226,12 +224,12 @@
      "score": 5.7967705726623535,
      "template": "9.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "5.jpg",
-   "result": "hit",
-   "found": false,
+   "result": "FOUND",
    "rank": 2,
    "score": 5.647,
    "seconds": 8.6,
@@ -282,12 +280,12 @@
      "score": 5.329081058502197,
      "template": "1.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "6.jpg",
-   "result": "hit",
-   "found": false,
+   "result": "FOUND",
    "rank": 2,
    "score": 6.249,
    "seconds": 5.2,
@@ -338,12 +336,12 @@
      "score": 5.623030185699463,
      "template": "21.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "7.jpg",
-   "result": "hit",
-   "found": false,
+   "result": "FOUND",
    "rank": 1,
    "score": 5.722,
    "seconds": 4.9,
@@ -394,12 +392,12 @@
      "score": 5.21912956237793,
      "template": "20.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "9.jpg",
-   "result": "hit",
-   "found": true,
+   "result": "FOUND",
    "rank": 1,
    "score": 7.055,
    "seconds": 2.2,
@@ -450,12 +448,12 @@
      "score": 5.591962814331055,
      "template": "6.jpg"
     }
-   ]
+   ],
+   "confident": true
   },
   {
    "page": "14.jpg",
-   "result": "hit",
-   "found": false,
+   "result": "FOUND",
    "rank": 1,
    "score": 6.047,
    "seconds": 7.0,
@@ -506,12 +504,12 @@
      "score": 5.258937835693359,
      "template": "23.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "16.jpg",
-   "result": "correct",
-   "found": false,
+   "result": "no Waldo",
    "rank": null,
    "score": 5.254,
    "seconds": 4.6,
@@ -557,12 +555,12 @@
      "score": 5.210695743560791,
      "template": "6.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "18.jpg",
-   "result": "hit",
-   "found": true,
+   "result": "FOUND",
    "rank": 1,
    "score": 8.077,
    "seconds": 2.8,
@@ -613,12 +611,12 @@
      "score": 5.666305065155029,
      "template": "22.jpg"
     }
-   ]
+   ],
+   "confident": true
   },
   {
    "page": "20.jpg",
-   "result": "hit",
-   "found": true,
+   "result": "FOUND",
    "rank": 1,
    "score": 6.602,
    "seconds": 4.8,
@@ -669,12 +667,12 @@
      "score": 5.510254859924316,
      "template": "9.jpg"
     }
-   ]
+   ],
+   "confident": true
   },
   {
    "page": "21.jpg",
-   "result": "hit",
-   "found": false,
+   "result": "FOUND",
    "rank": 1,
    "score": 6.365,
    "seconds": 8.2,
@@ -725,12 +723,12 @@
      "score": 5.405149936676025,
      "template": "9.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "22.jpg",
-   "result": "hit",
-   "found": false,
+   "result": "FOUND",
    "rank": 1,
    "score": 5.46,
    "seconds": 7.4,
@@ -781,12 +779,12 @@
      "score": 5.147939682006836,
      "template": "1.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "23.jpg",
-   "result": "miss",
-   "found": false,
+   "result": "MISSED",
    "rank": null,
    "score": 5.134,
    "seconds": 3.5,
@@ -837,12 +835,12 @@
      "score": 5.1248555183410645,
      "template": "9.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "24.jpg",
-   "result": "hit",
-   "found": false,
+   "result": "FOUND",
    "rank": 1,
    "score": 5.842,
    "seconds": 7.5,
@@ -893,12 +891,12 @@
      "score": 5.553042411804199,
      "template": "9.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "25.jpg",
-   "result": "miss",
-   "found": false,
+   "result": "MISSED",
    "rank": 6,
    "score": 6.307,
    "seconds": 7.4,
@@ -949,12 +947,12 @@
      "score": 5.586058139801025,
      "template": "14.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "26.jpg",
-   "result": "miss",
-   "found": false,
+   "result": "MISSED",
    "rank": null,
    "score": 5.64,
    "seconds": 7.8,
@@ -1005,12 +1003,12 @@
      "score": 5.494246959686279,
      "template": "7.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "27.jpg",
-   "result": "miss",
-   "found": false,
+   "result": "MISSED",
    "rank": null,
    "score": 5.122,
    "seconds": 7.4,
@@ -1061,12 +1059,12 @@
      "score": 5.015664577484131,
      "template": "9.jpg"
     }
-   ]
+   ],
+   "confident": false
   },
   {
    "page": "28.jpg",
-   "result": "miss",
-   "found": true,
+   "result": "MISSED",
    "rank": null,
    "score": 6.532,
    "seconds": 6.8,
@@ -1117,7 +1115,9 @@
      "score": 6.039169788360596,
      "template": "24.jpg"
     }
-   ]
+   ],
+   "confident": true
   }
- ]
+ ],
+ "confident_score": 6.5
 }
